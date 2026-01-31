@@ -154,7 +154,7 @@ func (s *ApiUseCases) HandleInviteToRoom(w http.ResponseWriter, r *http.Request)
 	}
 
 	if s.pushService != nil {
-		if err := s.pushService.NotifyRoomInvite(claims.UserID, claims.Username, invitedUser.ID, roomID); err != nil {
+		if err := s.pushService.NotifyRoomInvite(claims.Username, invitedUser.ID, roomID); err != nil {
 			log.Printf("Failed to send invite notification: %v", err)
 			http.Error(w, "failed to send notification", http.StatusInternalServerError)
 			return

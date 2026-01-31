@@ -24,10 +24,15 @@ func NewService(publicKey, privateKey string, userRepo repositories.UserReposito
 }
 
 type NotificationPayload struct {
-	Title string                 `json:"title"`
-	Body  string                 `json:"body"`
-	Icon  string                 `json:"icon,omitempty"`
-	Data  map[string]interface{} `json:"data,omitempty"`
+	Title              string                 `json:"title"`
+	Body               string                 `json:"body"`
+	Icon               string                 `json:"icon,omitempty"`
+	Tag                string                 `json:"tag,omitempty"`
+	Vibrate            bool                   `json:"vibrate,omitempty"`
+	Actions            []interface{}          `json:"actions,omitempty"`
+	RequireInteraction bool                   `json:"require_interaction,omitempty"`
+	Renotify           bool                   `json:"renotify,omitempty"`
+	Data               map[string]interface{} `json:"data,omitempty"`
 }
 
 func (s *Service) SendNotification(userID string, payload NotificationPayload) error {
@@ -83,29 +88,36 @@ func (s *Service) SendNotification(userID string, payload NotificationPayload) e
 	return nil
 }
 
-func (s *Service) NotifyRoomInvite(inviterUserID, inviterUsername, invitedUserID, roomID string) error {
+func (s *Service) NotifyRoomInvite(inviterUsername, invitedUserID, roomID string) error {
 	return s.SendNotification(invitedUserID, NotificationPayload{
-		Title: fmt.Sprintf("%s приглашает вас на звонок", inviterUsername),
-		Body:  fmt.Sprintf("Кликните и если %s нет - подождите немного!", inviterUsername),
-		Icon:  "/logo192.png",
+		Title:              fmt.Sprintf("%s приглашает вас на звонок", inviterUsername),
+		Body:               fmt.Sprintf("Кликните и если %s нет - подождите немного!", inviterUsername),
+		Icon:               "/web-app-manifest-192x192.png",
+		Vibrate:            true,
+		RequireInteraction: true,
+		Tag:                "incoming-call",
+		Actions: []interface{}{
+			map[string]string{"action": "accept", "title": "Принять"},
+			map[string]string{"action": "decline", "title": "Отклонить"},
+		},
 		Data: map[string]interface{}{
-			"type":          "room_invite",
-			"roomId":        roomID,
-			"inviterUserId": inviterUserID,
-			"inviterName":   inviterUsername,
+			"type":   "room_invite",
+			"roomId": roomID,
 		},
 	})
 }
 
 func (s *Service) NotifyUserJoined(creatorUserID, joinerUsername, roomID string) error {
 	return s.SendNotification(creatorUserID, NotificationPayload{
-		Title: fmt.Sprintf("%s уже на звонке", joinerUsername),
-		Body:  fmt.Sprintf("Заходите скорее на звонок к %s!", joinerUsername),
-		Icon:  "/logo192.png",
+		Title:              fmt.Sprintf("%s уже на звонке", joinerUsername),
+		Body:               fmt.Sprintf("Заходите скорее на звонок к %s!", joinerUsername),
+		Icon:               "/web-app-manifest-192x192.png",
+		Tag:                "incoming-call",
+		Vibrate:            true,
+		RequireInteraction: true,
 		Data: map[string]interface{}{
-			"type":       "user_joined",
-			"roomId":     roomID,
-			"joinerName": joinerUsername,
+			"type":   "user_joined",
+			"roomId": roomID,
 		},
 	})
 }

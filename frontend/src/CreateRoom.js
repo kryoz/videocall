@@ -149,7 +149,7 @@ export default function CreateRoom() {
     return (
         <Container className="py-5" style={{ maxWidth: 480 }}>
             <div className="d-flex justify-content-between align-items-center mb-4">
-                <h2>Создать комнату</h2>
+                <h2>Video Calls</h2>
                 <div className="d-flex align-items-center gap-2">
                     <span className="text-muted small">
                         {username} {!jwt && "(Guest)"}

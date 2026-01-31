@@ -19,10 +19,12 @@ self.addEventListener('push', (event) => {
     let notificationData = {
         title: 'New Notification',
         body: 'You have a new message',
-        icon: '/icon-192x192.png',
-        badge: '/badge-72x72.png',
-        tag: 'default-notification',
+        icon: '/web-app-manifest-192x192.png',
+        badge: '/call-logo-72.png',
+        tag: 'incoming-call',
         requireInteraction: false,
+        renotify: false,
+        actions: [],
         data: {
             url: '/'
         }
@@ -41,10 +43,9 @@ self.addEventListener('push', (event) => {
                 badge: payload.badge || notificationData.badge,
                 tag: payload.tag || notificationData.tag,
                 requireInteraction: payload.requireInteraction || false,
+                renotify: payload.renotify || false,
                 data: {
                     url: payload.url || payload.data?.url || '/',
-                    roomId: payload.roomId || payload.data?.roomId,
-                    type: payload.type || payload.data?.type,
                     ...payload.data
                 },
                 actions: payload.actions || []
@@ -74,6 +75,7 @@ self.addEventListener('push', (event) => {
             badge: notificationData.badge,
             tag: notificationData.tag,
             requireInteraction: notificationData.requireInteraction,
+            renotify: notificationData.renotify,
             data: notificationData.data,
             actions: notificationData.actions,
             image: notificationData.image,
@@ -85,7 +87,12 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
     console.log('Notification data:', event.notification.data);
 
+    const { action } = event
     event.notification.close();
+
+    if (action === 'decline') {
+        return
+    }
 
     // Determine URL to open based on notification data
     let urlToOpen = '/';
