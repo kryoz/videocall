@@ -8,7 +8,6 @@ import (
 type ServiceHandlerInterface interface {
 	HandleCreateRoom(w http.ResponseWriter, r *http.Request)
 	HandleJoinRoom(w http.ResponseWriter, r *http.Request)
-	HandleFetchRoom(w http.ResponseWriter, r *http.Request)
 	HandleInviteToRoom(w http.ResponseWriter, r *http.Request)
 	HandleTurn(w http.ResponseWriter, r *http.Request)
 	HandleRegister(w http.ResponseWriter, r *http.Request)
@@ -19,6 +18,9 @@ type ServiceHandlerInterface interface {
 	HandleSubscribePush(w http.ResponseWriter, r *http.Request)
 	HandleUnsubscribePush(w http.ResponseWriter, r *http.Request)
 	HandleGetVapidPublicKey(w http.ResponseWriter, r *http.Request)
+	HandleAddContact(w http.ResponseWriter, r *http.Request)
+	HandleRemoveContact(w http.ResponseWriter, r *http.Request)
+	HandleGetContacts(w http.ResponseWriter, r *http.Request)
 }
 
 type API struct {
@@ -111,11 +113,6 @@ func (api *API) RegisterHandlers() {
 			return
 		}
 
-		if strings.HasSuffix(r.URL.Path, "/fetch") {
-			api.processor.HandleFetchRoom(w, r)
-			return
-		}
-
 		if strings.HasSuffix(r.URL.Path, "/join") {
 			api.processor.HandleJoinRoom(w, r)
 			return
@@ -131,5 +128,25 @@ func (api *API) RegisterHandlers() {
 
 	http.HandleFunc("/api/turn", func(w http.ResponseWriter, r *http.Request) {
 		api.processor.HandleTurn(w, r)
+	})
+
+	http.HandleFunc("/api/contacts", func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method {
+		case http.MethodPost:
+			api.processor.HandleAddContact(w, r)
+		case http.MethodGet:
+			api.processor.HandleGetContacts(w, r)
+		default:
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+		}
+	})
+
+	http.HandleFunc("/api/contacts/", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodDelete {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		api.processor.HandleRemoveContact(w, r)
 	})
 }

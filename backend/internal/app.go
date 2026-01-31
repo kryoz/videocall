@@ -27,6 +27,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	roomRepo := storageFactory.CreateRoomRepository(ctx)
 	userRepo := storageFactory.CreateUserRepository()
 	tokenRepo := storageFactory.CreateRefreshTokenRepository(ctx)
+	contactRepo := storageFactory.CreateContactRepository()
 
 	jwt := auth.NewJWT(cfg)
 	refreshTokenService := token.NewRefreshTokenService(tokenRepo, cfg.RefreshToken.TTL)
@@ -42,7 +43,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 	wsConns := repositories.NewConnections()
 	repositories.HandleObsoleteRooms(ctx, roomRepo, cfg.RoomConfig)
 
-	apiUseCases := usecase.NewApiUseCases(ctx, roomRepo, userRepo, cfg, jwt, refreshTokenService, pushService, wsConns)
+	apiUseCases := usecase.NewApiUseCases(ctx, roomRepo, userRepo, contactRepo, cfg, jwt, refreshTokenService, pushService, wsConns)
 	signalingUseCases := usecase.NewSignalingUseCases(ctx, wsConns, jwt, pushService)
 
 	httpService := restApi.NewAPI(apiUseCases)

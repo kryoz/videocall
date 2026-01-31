@@ -80,5 +80,5 @@ func (s *ApiUseCases) HandleTurn(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	writeJSON(w, creds)
+	s.writeJSON(w, creds)
 }

@@ -34,3 +34,10 @@ type RefreshTokenRepositoryInterface interface {
 	GetToken(token string) (*entity.RefreshToken, error)
 	Remove(token string)
 }
+
+type ContactRepositoryInterface interface {
+	AddContact(userID, contactID string) error
+	RemoveContact(userID, contactID string) error
+	GetContacts(req *entity.ContactListRequest) (*entity.ContactListResponse, error)
+	UpdateCalledAt(userID, contactID string) error
+}

@@ -1,11 +1,30 @@
 package usecase
 
 import (
+	"context"
 	"log"
 	"net/http"
+	"videocall/internal/domain/repositories"
 	"videocall/internal/infrastructure/auth"
 	"videocall/internal/infrastructure/messaging"
+	"videocall/internal/infrastructure/push"
 )
+
+type SignalingUseCases struct {
+	ctx         context.Context
+	connections *repositories.Connections
+	jwt         *auth.JWT
+	pushService *push.Service
+}
+
+func NewSignalingUseCases(ctx context.Context, connections *repositories.Connections, jwt *auth.JWT, pushService *push.Service) *SignalingUseCases {
+	return &SignalingUseCases{
+		ctx:         ctx,
+		connections: connections,
+		jwt:         jwt,
+		pushService: pushService,
+	}
+}
 
 func (s *SignalingUseCases) SignalHandler(w http.ResponseWriter, r *http.Request) {
 	claims, ok := s.validateReq(w, r)

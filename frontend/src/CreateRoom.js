@@ -24,6 +24,8 @@ export default function CreateRoom() {
     const [inviteUsername, setInviteUsername] = useState("");
     const [inviteLoading, setInviteLoading] = useState(false);
     const [inviteError, setInviteError] = useState("");
+    const [recentContacts, setRecentContacts] = useState([]);
+    const [loadingRecent, setLoadingRecent] = useState(false);
     const inviteInputRef = useRef(null);
 
     const fadeError = (msg) => {
@@ -51,6 +53,32 @@ export default function CreateRoom() {
             }, 100);
         }
     }, [showInviteModal]);
+
+    // Fetch recent contacts when modal opens
+    useEffect(() => {
+        const fetchRecentContacts = async () => {
+            if (!showInviteModal || !jwt) {
+                setRecentContacts([]);
+                return;
+            }
+
+            setLoadingRecent(true);
+            try {
+                const response = await authFetch(`${BASE_PATH}/api/contacts?page=1&page_size=5`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setRecentContacts(data.contacts || []);
+                }
+            } catch (err) {
+                console.error("Error fetching recent contacts:", err);
+                setRecentContacts([]);
+            } finally {
+                setLoadingRecent(false);
+            }
+        };
+
+        fetchRecentContacts();
+    }, [showInviteModal, jwt, authFetch]);
 
     async function createRoom(ev) {
         ev.preventDefault();
@@ -128,7 +156,12 @@ export default function CreateRoom() {
                     </span>
                     {!jwt && (
                         <Button variant="outline-secondary" size="sm" onClick={goToAuth}>
-                            Login
+                            Войти
+                        </Button>
+                    )}
+                    {jwt && (
+                        <Button variant="outline-primary" size="sm" onClick={() => navigate('/contacts')}>
+                            Контакты
                         </Button>
                     )}
                 </div>
@@ -189,6 +222,33 @@ export default function CreateRoom() {
                             placeholder="Введите имя пользователя"
                         />
                     </Form.Group>
+                    
+                    {recentContacts.length > 0 && (
+                        <div className="mt-3">
+                            <Form.Label>Недавние контакты:</Form.Label>
+                            {loadingRecent ? (
+                                <div className="d-flex justify-content-center py-2">
+                                    <Spinner size="sm" animation="border" variant="primary" />
+                                </div>
+                            ) : (
+                                <div className="d-flex flex-wrap gap-2">
+                                    {recentContacts.map((contact, index) => (
+                                        <Button
+                                            key={index}
+                                            variant="outline-secondary"
+                                            size="sm"
+                                            onClick={() => {
+                                                setInviteUsername(contact.ContactName);
+                                                inviteInputRef.current?.focus();
+                                            }}
+                                        >
+                                            {contact.ContactName}
+                                        </Button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </Modal.Body>
                 <Modal.Footer>
                     <Button

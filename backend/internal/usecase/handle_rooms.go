@@ -38,7 +38,7 @@ func (s *ApiUseCases) HandleCreateRoom(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("User %s (%s) created room %s", claims.Username, claims.UserID, roomID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"room_id":  roomID,
 		"jwt":      jwtStr,
 		"join_url": "/join/" + roomID,
@@ -81,43 +81,39 @@ func (s *ApiUseCases) HandleJoinRoom(w http.ResponseWriter, r *http.Request) {
 	// Обновляем метку времени комнаты, чтобы продлить время её жизни
 	s.roomRepository.RefreshRoom(roomID)
 
-	// Send notification to room creator if he is absent but has push enabled
-	if s.pushService != nil && room.CreatorUserID != claims.UserID {
-		var notifyUsers []string
-		if len(s.connections.WsClients) > 0 {
-			for userID := range s.connections.WsClients {
-				if userID != claims.UserID {
-					notifyUsers = append(notifyUsers, userID)
-				}
+	if room.CreatorUserID != claims.UserID {
+		go func() {
+			// Обновляем метку времени в контакт-листах
+			err := s.contactRepository.UpdateCalledAt(room.CreatorUserID, claims.UserID)
+			if err != nil {
+				log.Printf("failed to update contact called_at: %v", err)
 			}
-		} else {
-			notifyUsers = append(notifyUsers, room.CreatorUserID)
-		}
-
-		if len(notifyUsers) > 0 {
-			go func(users []string) {
-				for _, user := range users {
-					creator, err := s.userRepository.GetUser(user)
-					if err == nil && creator.PushSubscription != nil {
-						if err := s.pushService.NotifyUserJoined(user, claims.Username, roomID); err != nil {
-							log.Printf("Failed to send join notification: %v", err)
-						}
+			err = s.contactRepository.UpdateCalledAt(claims.UserID, room.CreatorUserID)
+			if err != nil {
+				log.Printf("failed to update contact called_at: %v", err)
+			}
+			// Отсылаем оповещение создателю комнаты если он не в онлайне
+			if _, exist := s.connections.WsClients[room.CreatorUserID]; !exist && s.pushService != nil {
+				creator, err := s.userRepository.GetUser(room.CreatorUserID)
+				if err == nil && creator.PushSubscription != nil {
+					if err := s.pushService.NotifyUserJoined(room.CreatorUserID, claims.Username, roomID); err != nil {
+						log.Printf("Failed to send join notification: %v", err)
 					}
 				}
-			}(notifyUsers)
-		}
+			}
+		}()
 	}
 
 	log.Printf("User %s (%s) joined room %s", claims.Username, claims.UserID, roomID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"jwt": jwtStr,
 	})
 }
 
 func (s *ApiUseCases) HandleInviteToRoom(w http.ResponseWriter, r *http.Request) {
-	token, claims, err := s.validateAuthHeader(r)
-	if err != nil || !token.Valid {
+	jwtTok, claims, err := s.validateAuthHeader(r)
+	if err != nil || !jwtTok.Valid {
 		http.Error(w, "unauthorized", http.StatusUnauthorized)
 		return
 	}
@@ -157,7 +153,6 @@ func (s *ApiUseCases) HandleInviteToRoom(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	// Send notification
 	if s.pushService != nil {
 		if err := s.pushService.NotifyRoomInvite(claims.UserID, claims.Username, invitedUser.ID, roomID); err != nil {
 			log.Printf("Failed to send invite notification: %v", err)
@@ -168,26 +163,7 @@ func (s *ApiUseCases) HandleInviteToRoom(w http.ResponseWriter, r *http.Request)
 
 	log.Printf("✅ Invite sent from %s to %s for room %s", claims.Username, req.InvitedUsername, roomID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"status": "invited",
-	})
-}
-
-func (s *ApiUseCases) HandleFetchRoom(w http.ResponseWriter, r *http.Request) {
-	parts := strings.Split(r.URL.Path, "/")
-	if len(parts) < 4 {
-		http.Error(w, "room not specified", http.StatusBadRequest)
-		return
-	}
-	roomID := parts[3]
-
-	_, ok := s.roomRepository.GetRoom(roomID)
-	if !ok {
-		http.Error(w, fmt.Sprintf("room not found %s", roomID), http.StatusNotFound)
-		return
-	}
-
-	writeJSON(w, map[string]string{
-		"exists": "true",
 	})
 }

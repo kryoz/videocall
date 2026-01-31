@@ -2,15 +2,11 @@ package usecase
 
 import (
 	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
-	"strings"
 	"time"
 	"videocall/internal/domain/entity"
-	"videocall/internal/infrastructure/auth"
 
-	"github.com/golang-jwt/jwt/v5"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
 )
@@ -101,7 +97,7 @@ func (s *ApiUseCases) HandleRegister(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("✅ User registered: %s (ID: %s)", user.Username, user.ID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"token":    refreshToken.Token,
 		"expires":  refreshToken.Expiry.Format(time.RFC3339),
 		"jwt":      jwtStr,
@@ -147,7 +143,7 @@ func (s *ApiUseCases) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("✅ New jwt token issued by login: %s (ID: %s)", user.Username, user.ID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"token":    refreshToken.Token,
 		"expires":  refreshToken.Expiry.Format(time.RFC3339),
 		"jwt":      jwtStr,
@@ -199,7 +195,7 @@ func (s *ApiUseCases) HandleCreateGuest(w http.ResponseWriter, r *http.Request) 
 
 	log.Printf("✅ Guest created: %s (ID: %s)", user.Username, user.ID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"user_id":  user.ID,
 		"username": user.Username,
 		"jwt":      jwtStr,
@@ -236,7 +232,7 @@ func (s *ApiUseCases) HandleRefreshToken(w http.ResponseWriter, r *http.Request)
 
 	log.Printf("✅ New jwt token issued by refresh token: %s (room: %s)", user.Username, req.RoomID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"jwt":      jwtStr,
 		"user_id":  user.ID,
 		"username": user.Username,
@@ -285,7 +281,7 @@ func (s *ApiUseCases) HandleSubscribePush(w http.ResponseWriter, r *http.Request
 
 	log.Printf("✅ Push subscription saved for user: %s (ID: %s)", claims.Username, claims.UserID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"status": "subscribed",
 	})
 }
@@ -305,24 +301,13 @@ func (s *ApiUseCases) HandleUnsubscribePush(w http.ResponseWriter, r *http.Reque
 
 	log.Printf("✅ Push subscription removed for user: %s (ID: %s)", claims.Username, claims.UserID)
 
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"status": "unsubscribed",
 	})
 }
 
 func (s *ApiUseCases) HandleGetVapidPublicKey(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]string{
 		"publicKey": s.pushService.GetPublicKey(),
 	})
-}
-
-func (s *ApiUseCases) validateAuthHeader(r *http.Request) (*jwt.Token, *auth.Claims, error) {
-	authHeader := r.Header.Get("Authorization")
-	if !strings.HasPrefix(authHeader, "Bearer ") {
-		return nil, nil, fmt.Errorf("missing bearer token")
-	}
-
-	tokenStr := strings.TrimPrefix(authHeader, "Bearer ")
-
-	return s.jwt.GetToken(tokenStr)
 }

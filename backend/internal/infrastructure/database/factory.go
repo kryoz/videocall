@@ -62,6 +62,16 @@ func (f *StorageFactory) CreateRefreshTokenRepository(ctx context.Context) repos
 	return mem.NewRefreshTokenRepository(ctx)
 }
 
+// CreateContactRepository creates a contact repository based on storage type
+func (f *StorageFactory) CreateContactRepository() repositories.ContactRepositoryInterface {
+	if f.storageType == TypeMaria {
+		return db.NewContactRepository(f.db.GetDB())
+	}
+
+	// Default to in-memory storage
+	return mem.NewContactRepository()
+}
+
 // Close closes the database connection if using MariaDB
 func (f *StorageFactory) Close() error {
 	if f.db != nil {
