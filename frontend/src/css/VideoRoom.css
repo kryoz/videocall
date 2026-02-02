@@ -15,9 +15,12 @@
     width: 180px;
     border-radius: 10px;
     transition: box-shadow 0.2s ease;
-    transform: scaleX(-1);
     z-index: 15;
     overflow: hidden;
+}
+
+.video-thumbnail.mirror {
+    transform: scaleX(-1);
 }
 
 .video-thumbnail.dragging {

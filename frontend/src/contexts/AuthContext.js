@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from "react";
 import { Cookies } from 'react-cookie'
+import { subscribeToPushNotifications } from "../services/pushNotifications";
 
 const AuthContext = createContext(null);
 
@@ -78,6 +79,13 @@ export function AuthProvider({ children }) {
                     const expires = new Date(data.expires);
                     cookies.set('refresh_token', data.token, {path: '/', expires});
                     setRefreshToken(data.token);
+                }
+
+                if (!data.has_push) {
+                    const notifEnabled = await subscribeToPushNotifications(data.jwt);
+                    if (notifEnabled) {
+                        console.log("✅ Push notifications enabled");
+                    }
                 }
 
                 return data.jwt;

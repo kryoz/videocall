@@ -23,7 +23,7 @@ export function Signaling({onRemoteUser, onRemoteStream, onPendingOffer, onStats
         }
         try {
             ws.send(JSON.stringify(obj));
-            console.log("* ws =>", obj.type, obj.from ? `from ${obj.from}` : "");
+            //console.log("* ws =>", obj.type, obj.from ? `from ${obj.from}` : "");
             return true;
         } catch (err) {
             console.error("❌ Error sending signal:", err);

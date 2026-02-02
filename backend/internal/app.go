@@ -34,7 +34,7 @@ func Run(ctx context.Context, cfg *config.Config) error {
 
 	var pushService *push.Service
 	if cfg.VAPID.PublicKey != "" && cfg.VAPID.PrivateKey != "" {
-		pushService = push.NewService(cfg.VAPID.PublicKey, cfg.VAPID.PrivateKey, userRepo)
+		pushService = push.NewService(cfg.VAPID.PublicKey, cfg.VAPID.PrivateKey, userRepo, cfg.RoomConfig.TTL)
 		log.Println("✅ Push notification service initialized")
 	} else {
 		log.Println("⚠️ VAPID keys not configured, push notifications disabled")

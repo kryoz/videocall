@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"time"
 	"videocall/internal/domain/repositories"
 
 	webpush "github.com/SherClockHolmes/webpush-go"
@@ -13,13 +14,15 @@ type Service struct {
 	vapidPublicKey  string
 	vapidPrivateKey string
 	userRepo        repositories.UserRepositoryInterface
+	ttl             time.Duration
 }
 
-func NewService(publicKey, privateKey string, userRepo repositories.UserRepositoryInterface) *Service {
+func NewService(publicKey, privateKey string, userRepo repositories.UserRepositoryInterface, ttl time.Duration) *Service {
 	return &Service{
 		vapidPublicKey:  publicKey,
 		vapidPrivateKey: privateKey,
 		userRepo:        userRepo,
+		ttl:             ttl,
 	}
 }
 
@@ -64,24 +67,24 @@ func (s *Service) SendNotification(userID string, payload NotificationPayload) e
 	resp, err := webpush.SendNotification(payloadBytes, sub, &webpush.Options{
 		VAPIDPublicKey:  s.vapidPublicKey,
 		VAPIDPrivateKey: s.vapidPrivateKey,
-		TTL:             30,
+		TTL:             int(s.ttl.Seconds()),
 	})
 
 	if err != nil {
-		log.Printf("Failed to send push notification to %s (%s): %v", user.Username, userID, err)
+		log.Printf("failed to send push notification to %s (%s): %v", user.Username, userID, err)
 		return err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 201 {
-		log.Printf("Push notification failed with status %d for user %s (%s)", resp.StatusCode, user.Username, userID)
+		log.Printf("push notification failed with status %d for user %s (%s)", resp.StatusCode, user.Username, userID)
 
 		// If subscription is invalid, remove it
 		if resp.StatusCode == 404 || resp.StatusCode == 410 {
 			_ = s.userRepo.RemovePushSubscription(userID)
 		}
 
-		return fmt.Errorf("push failed with status %d", resp.StatusCode)
+		return fmt.Errorf("%d", resp.StatusCode)
 	}
 
 	log.Printf("✅ Push notification sent to %s (%s)", user.Username, userID)
@@ -96,10 +99,10 @@ func (s *Service) NotifyRoomInvite(inviterUsername, invitedUserID, roomID string
 		Vibrate:            true,
 		RequireInteraction: true,
 		Tag:                "incoming-call",
-		Actions: []interface{}{
-			map[string]string{"action": "accept", "title": "Принять"},
-			map[string]string{"action": "decline", "title": "Отклонить"},
-		},
+		//Actions: []interface{}{
+		//	map[string]string{"action": "accept", "title": "Принять"},
+		//	map[string]string{"action": "decline", "title": "Отклонить"},
+		//},
 		Data: map[string]interface{}{
 			"type":   "room_invite",
 			"roomId": roomID,

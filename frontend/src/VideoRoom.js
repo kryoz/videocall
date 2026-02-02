@@ -264,10 +264,6 @@ export default function VideoRoom() {
     };
 
     const startScreenShare = async () => {
-        if (!pcRef.current) {
-            return
-        }
-
         try {
             // 1. Запрос экрана
             const screenStream = await navigator.mediaDevices.getDisplayMedia({
@@ -278,23 +274,32 @@ export default function VideoRoom() {
             // 2. Берём первый видеотрек (экран)
             const screenTrack = screenStream.getVideoTracks()[0];
 
-            // 3. Находим текущий видеосендер и заменяем трек
-            try {
-                const sender = pcRef.current
-                    .getSenders()
-                    .find((s) => s.track?.kind === "video");
-                if (sender) {
-                    await sender.replaceTrack(screenTrack);
-                }
-            } catch (err) {
-                console.error(err)
-            }
-
-            // 4. Отображаем локально
-            if (localRef.current) {
+            // 3. Отображаем локально
+            if (isAudioOnly) {
+                setIsAudioOnly(false)
+                // Обновляем локальное видео
+                localStreamRef.current.addTrack(screenTrack);
+                localRef.current.srcObject = localStreamRef.current;
+            } else {
                 localRef.current.srcObject = screenStream;
             }
+
             setIsScreenSharing(true);
+
+            // 4. Находим текущий видеосендер и заменяем трек
+            if (pcRef.current) {
+                try {
+                    const sender = pcRef.current
+                        .getSenders()
+                        .find((s) => s.track?.kind === "video");
+                    if (sender) {
+                        await sender.replaceTrack(screenTrack);
+                        send
+                    }
+                } catch (err) {
+                    console.error(err)
+                }
+            }
 
             // 5. Когда пользователь остановит демонстрацию (через UI браузера)
             screenTrack.onended = () => {
@@ -341,6 +346,10 @@ export default function VideoRoom() {
         if (localStreamRef.current) {
             localStreamRef.current.getTracks().forEach((t) => t.stop());
             localStreamRef.current = null;
+        }
+
+        if (isScreenSharing) {
+            stopScreenShare()
         }
 
         endCall();
@@ -531,30 +540,29 @@ export default function VideoRoom() {
             )}
 
             {/* Mini video */}
-            {!isAudioOnly && (
-                <Card
-                    ref={miniVideoRef}
-                    className={`video-thumbnail shadow-sm border-light bg-dark bg-opacity-75 ${isDragging ? 'dragging' : ''}`}
-                    style={{
-                        left: `${position.x}px`,
-                        top: `${position.y}px`,
-                        cursor: isDragging ? 'grabbing' : 'grab',
-                        userSelect: 'none',
-                        touchAction: 'none'
-                    }}
-                    onMouseDown={handleDragStart}
-                    onTouchStart={handleDragStart}
-                >
-                    <video
-                        ref={localRef}
-                        autoPlay
-                        playsInline
-                        muted
-                        className="w-100 rounded"
-                        style={{ pointerEvents: 'none' }}
-                    />
-                </Card>
-            )}
+            <Card
+                ref={miniVideoRef}
+                hidden={isAudioOnly}
+                className={`video-thumbnail shadow-sm border-light bg-dark bg-opacity-75 ${isDragging ? 'dragging' : ''} ${isScreenSharing ? '' : 'mirror'}`}
+                style={{
+                    left: `${position.x}px`,
+                    top: `${position.y}px`,
+                    cursor: isDragging ? 'grabbing' : 'grab',
+                    userSelect: 'none',
+                    touchAction: 'none'
+                }}
+                onMouseDown={handleDragStart}
+                onTouchStart={handleDragStart}
+            >
+                <video
+                    ref={localRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-100 rounded"
+                    style={{ pointerEvents: 'none' }}
+                />
+            </Card>
 
             {/* Audio-only indicator */}
             {hasRemoteStream && !hasRemoteVideo && (

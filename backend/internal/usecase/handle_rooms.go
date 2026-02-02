@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -155,8 +156,14 @@ func (s *ApiUseCases) HandleInviteToRoom(w http.ResponseWriter, r *http.Request)
 
 	if s.pushService != nil {
 		if err := s.pushService.NotifyRoomInvite(claims.Username, invitedUser.ID, roomID); err != nil {
-			log.Printf("Failed to send invite notification: %v", err)
-			http.Error(w, "failed to send notification", http.StatusInternalServerError)
+			log.Printf("failed to send invite notification with code: %v", err)
+			if errors.Is(err, fmt.Errorf("410")) {
+				s.writeJSON(w, map[string]string{
+					"status": "refresh_needed",
+				})
+				return
+			}
+			http.Error(w, "Failed to send notification", http.StatusInternalServerError)
 			return
 		}
 	}

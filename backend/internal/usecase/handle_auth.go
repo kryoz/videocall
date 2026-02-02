@@ -34,8 +34,9 @@ type RefreshTokenRequest struct {
 }
 
 type PushSubscriptionRequest struct {
-	Endpoint string `json:"endpoint"`
-	Keys     struct {
+	Endpoint   string    `json:"endpoint"`
+	Expiration time.Time `json:"expiration,omitempty"`
+	Keys       struct {
 		P256dh string `json:"p256dh"`
 		Auth   string `json:"auth"`
 	} `json:"keys"`
@@ -97,12 +98,13 @@ func (s *ApiUseCases) HandleRegister(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("✅ User registered: %s (ID: %s)", user.Username, user.ID)
 
-	s.writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]any{
 		"token":    refreshToken.Token,
 		"expires":  refreshToken.Expiry.Format(time.RFC3339),
 		"jwt":      jwtStr,
 		"user_id":  user.ID,
 		"username": user.Username,
+		"has_push": false,
 	})
 }
 
@@ -143,12 +145,13 @@ func (s *ApiUseCases) HandleLogin(w http.ResponseWriter, r *http.Request) {
 
 	log.Printf("✅ New jwt token issued by login: %s (ID: %s)", user.Username, user.ID)
 
-	s.writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]any{
 		"token":    refreshToken.Token,
 		"expires":  refreshToken.Expiry.Format(time.RFC3339),
 		"jwt":      jwtStr,
 		"user_id":  user.ID,
 		"username": user.Username,
+		"has_push": isValidPush(user),
 	})
 }
 
@@ -195,12 +198,13 @@ func (s *ApiUseCases) HandleCreateGuest(w http.ResponseWriter, r *http.Request) 
 
 	log.Printf("✅ Guest created: %s (ID: %s)", user.Username, user.ID)
 
-	s.writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]any{
 		"user_id":  user.ID,
 		"username": user.Username,
 		"jwt":      jwtStr,
 		"token":    refreshToken.Token,
 		"expires":  refreshToken.Expiry.Format(time.RFC3339),
+		"has_push": isValidPush(user),
 	})
 }
 
@@ -232,10 +236,11 @@ func (s *ApiUseCases) HandleRefreshToken(w http.ResponseWriter, r *http.Request)
 
 	log.Printf("✅ New jwt token issued by refresh token: %s (room: %s)", user.Username, req.RoomID)
 
-	s.writeJSON(w, map[string]string{
+	s.writeJSON(w, map[string]any{
 		"jwt":      jwtStr,
 		"user_id":  user.ID,
 		"username": user.Username,
+		"has_push": isValidPush(user),
 	})
 }
 
@@ -264,9 +269,13 @@ func (s *ApiUseCases) HandleSubscribePush(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	// Save subscription
+	if req.Expiration.IsZero() {
+		req.Expiration = time.Now().Add(time.Hour * 24)
+	}
+
 	subscription := &entity.PushSubscription{
-		Endpoint: req.Endpoint,
+		Endpoint:   req.Endpoint,
+		Expiration: req.Expiration,
 		Keys: entity.PushKeys{
 			P256dh: req.Keys.P256dh,
 			Auth:   req.Keys.Auth,
@@ -274,8 +283,8 @@ func (s *ApiUseCases) HandleSubscribePush(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := s.userRepository.UpdatePushSubscription(claims.UserID, subscription); err != nil {
-		log.Printf("Failed to update push subscription: %v", err)
-		http.Error(w, "failed to save subscription", http.StatusInternalServerError)
+		log.Printf("failed to update push subscription: %v", err)
+		http.Error(w, "Failed to save subscription", http.StatusInternalServerError)
 		return
 	}
 
@@ -310,4 +319,8 @@ func (s *ApiUseCases) HandleGetVapidPublicKey(w http.ResponseWriter, _ *http.Req
 	s.writeJSON(w, map[string]string{
 		"publicKey": s.pushService.GetPublicKey(),
 	})
+}
+
+func isValidPush(user *entity.User) bool {
+	return user.PushSubscription != nil && user.PushSubscription.Expiration.After(time.Now().Add(-4*time.Hour))
 }

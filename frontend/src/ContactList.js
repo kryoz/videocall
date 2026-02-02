@@ -131,7 +131,8 @@ export default function ContactList() {
             });
 
             if (!roomResponse.ok) {
-                throw new Error("Failed to create room");
+                console.error("Error starting call:", roomResponse.body);
+                throw new Error("Ошибка при создании комнаты!");
             }
 
             const roomData = await roomResponse.json();
@@ -139,8 +140,7 @@ export default function ContactList() {
 
             navigate(`/room/${roomData.room_id}`);
         } catch (err) {
-            console.error("Error starting call:", err);
-            setError("Failed to start call. Please try again.");
+            setError(err);
         }
     };
 
@@ -153,17 +153,11 @@ export default function ContactList() {
     return (
         <Container className="py-4" style={{ maxWidth: 800 }}>
             <div className="d-flex justify-content-between align-items-center mb-4">
-                <h2>Мои контакты</h2>
+                <h2>Контакты</h2>
                 <div className="d-flex align-items-center gap-2">
                     <span className="text-muted small">
                         {username} {!jwt && "(Guest)"}
                     </span>
-                    <Button variant="primary" onClick={() => setShowAddModal(true)}>
-                        Добавить
-                    </Button>
-                    <Button variant="secondary" onClick={() => navigate('/')}>
-                        Назад
-                    </Button>
                 </div>
             </div>
 
@@ -177,7 +171,7 @@ export default function ContactList() {
                 <Card className="text-center py-5">
                     <Card.Body>
                         <h5 className="text-muted">Пока нет контактов</h5>
-                        <p className="text-muted">Добавьте первый контакт, чтобы начать</p>
+                        <p className="text-muted">Добавьте первый контакт</p>
                         <Button variant="primary" onClick={() => setShowAddModal(true)}>
                             Добавить
                         </Button>
@@ -186,6 +180,14 @@ export default function ContactList() {
             ) : (
                 <>
                     <Card>
+                        <div className="d-flex gap-2 mb-2">
+                            <Button variant="primary" size="w-50" onClick={() => setShowAddModal(true)}>
+                                Добавить
+                            </Button>
+                            <Button variant="secondary" size="w-50" onClick={() => navigate('/')}>
+                                Назад
+                            </Button>
+                        </div>
                         <Table striped hover className="mb-0">
                             <thead>
                                 <tr>
@@ -206,14 +208,14 @@ export default function ContactList() {
                                                     className="me-2"
                                                     onClick={() => handleCallContact(contact.ContactName)}
                                                 >
-                                                    Позвонить
+                                                    📞
                                                 </Button>
                                                 <Button
                                                     variant="danger"
                                                     size="sm"
                                                     onClick={() => handleRemoveContact(contact.ContactID)}
                                                 >
-                                                    Удалить
+                                                    ✗
                                                 </Button>
                                             </div>
                                         </td>

@@ -55,10 +55,11 @@ export default function Auth() {
             setAuth(data.jwt, data.user_id, data.username);
             setRefreshAuth(data.token, data.expires);
 
-            // Ask for notification permission after successful auth
-            const notifEnabled = await subscribeToPushNotifications(data.jwt);
-            if (notifEnabled) {
-                console.log("✅ Push notifications enabled");
+            if (!data.has_push) {
+                const notifEnabled = await subscribeToPushNotifications(data.jwt);
+                if (notifEnabled) {
+                    console.log("✅ Push notifications enabled");
+                }
             }
 
             navigate(from, { replace: true });

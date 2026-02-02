@@ -151,28 +151,28 @@ export default function CreateRoom() {
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h2>Video Calls</h2>
                 <div className="d-flex align-items-center gap-2">
-                    <span className="text-muted small">
-                        {username} {!jwt && "(Guest)"}
-                    </span>
                     {!jwt && (
                         <Button variant="outline-secondary" size="sm" onClick={goToAuth}>
                             Войти
                         </Button>
                     )}
-                    {jwt && (
-                        <Button variant="outline-primary" size="sm" onClick={() => navigate('/contacts')}>
-                            Контакты
-                        </Button>
-                    )}
+                    <span className="text-muted small">
+                        {username} {!jwt && "(Guest)"}
+                    </span>
                 </div>
             </div>
 
             <Card className="p-4">
                 {!shareLink && (
-                    <Form onSubmit={createRoom}>
+                    <Form className="d-grid gap-2">
                         {error && <Alert variant="danger">{error}</Alert>}
-                        <Button variant="secondary" className="w-100" onClick={createRoom}>
-                            Создать комнату
+                        {jwt && (
+                            <Button variant="light" size="w-100" onClick={() => navigate('/contacts')}>
+                                Контакты
+                            </Button>
+                        )}
+                        <Button variant="secondary" size="w-100" onClick={createRoom}>
+                            Создать звонок
                         </Button>
                     </Form>
                 )}
@@ -190,7 +190,7 @@ export default function CreateRoom() {
                                 {copied ? "✓ Скопировано" : "Копировать"}
                             </Button>
                             <Button onClick={gotoJoin} variant="outline-secondary">
-                                Войти
+                                Войти в комнату
                             </Button>
                         </InputGroup>
 
@@ -200,7 +200,7 @@ export default function CreateRoom() {
                                 className="w-100 mt-3"
                                 onClick={() => setShowInviteModal(true)}
                             >
-                                Позвать пользователя
+                                Недавние звонки
                             </Button>
                         )}
                     </Alert>

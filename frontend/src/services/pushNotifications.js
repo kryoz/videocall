@@ -114,6 +114,7 @@ export async function subscribeToPushNotifications(token) {
             },
             body: JSON.stringify({
                 endpoint: subscription.endpoint,
+                expiration: subscription.expirationTime,
                 keys: {
                     p256dh: arrayBufferToBase64(subscription.getKey('p256dh')),
                     auth: arrayBufferToBase64(subscription.getKey('auth'))
@@ -180,9 +181,13 @@ export async function inviteUserToRoom(token, roomId, invitedUsername) {
 
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(errorText || 'Failed to send invitation');
+            throw new Error(errorText || 'Ошибка отправки уведомления');
         }
 
+        const resp = await response.json()
+        if (resp.status === 'refresh_needed') {
+            throw new Error('Ошибка вызова: у контакта устарела подписка на пуши')
+        }
         return true;
     } catch (error) {
         console.error('Failed to invite user:', error);
