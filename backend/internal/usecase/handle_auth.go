@@ -283,8 +283,8 @@ func (s *ApiUseCases) HandleSubscribePush(w http.ResponseWriter, r *http.Request
 	}
 
 	if err := s.userRepository.UpdatePushSubscription(claims.UserID, subscription); err != nil {
-		log.Printf("failed to update push subscription: %v", err)
-		http.Error(w, "Failed to save subscription", http.StatusInternalServerError)
+		log.Printf("failed to store push subscription: %v", err)
+		http.Error(w, "Failed to store subscription", http.StatusInternalServerError)
 		return
 	}
 

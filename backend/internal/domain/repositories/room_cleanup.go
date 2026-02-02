@@ -2,7 +2,6 @@ package repositories
 
 import (
 	"context"
-	"log"
 	"time"
 	"videocall/internal/infrastructure/config"
 )
@@ -17,7 +16,6 @@ func HandleObsoleteRooms(ctx context.Context, rs RoomRepositoryInterface, conf c
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				log.Printf("dispatched room clean up task")
 				rs.CleanRooms(conf.TTL)
 			}
 		}

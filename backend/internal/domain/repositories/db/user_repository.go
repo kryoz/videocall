@@ -128,18 +128,9 @@ func (r *MariaDBUserRepository) UpdatePushSubscription(userID string, sub *entit
 		SET push_subscription = ?, updated_at = NOW()
 		WHERE id = ? AND DATE_ADD(updated_at, INTERVAL 1 DAY) > NOW()
 	`
-	result, err := r.db.Exec(query, subJSON, userID)
-	if err != nil {
+
+	if _, err := r.db.Exec(query, subJSON, userID); err != nil {
 		return fmt.Errorf("failed to update push subscription: %w", err)
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return fmt.Errorf("failed to check rows affected: %w", err)
-	}
-
-	if rowsAffected == 0 {
-		return repositories.ErrUserNotFound
 	}
 
 	return nil

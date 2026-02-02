@@ -294,7 +294,6 @@ export default function VideoRoom() {
                         .find((s) => s.track?.kind === "video");
                     if (sender) {
                         await sender.replaceTrack(screenTrack);
-                        send
                     }
                 } catch (err) {
                     console.error(err)
