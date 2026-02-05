@@ -542,7 +542,7 @@ export default function VideoRoom() {
             <Card
                 ref={miniVideoRef}
                 hidden={isAudioOnly}
-                className={`video-thumbnail shadow-sm border-light bg-dark bg-opacity-75 ${isDragging ? 'dragging' : ''} ${isScreenSharing ? '' : 'mirror'}`}
+                className={`video-thumbnail shadow-sm border-light bg-dark bg-opacity-75 ${isDragging ? 'dragging' : ''} ${isScreenSharing || cameraFacingMode === "environment"? '' : 'mirror'}`}
                 style={{
                     left: `${position.x}px`,
                     top: `${position.y}px`,

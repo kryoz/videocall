@@ -107,12 +107,20 @@ export default function CreateRoom() {
 
     const copyToClipboard = async () => {
         if (!shareLink) return;
-        try {
+
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: document.title,
+                    text: 'Приглашаю на видеозвонок '+window.location.origin + shareLink,
+                })
+            } catch (err) {
+                console.error("Copy error:", err);
+            }
+        } else {
             await navigator.clipboard.writeText(window.location.origin + shareLink);
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
-        } catch (err) {
-            console.error("Copy error:", err);
         }
     };
 
@@ -187,10 +195,10 @@ export default function CreateRoom() {
                                 variant={copied ? "outline-success" : "secondary"}
                                 onClick={copyToClipboard}
                             >
-                                {copied ? "✓ Скопировано" : "Копировать"}
+                                {copied ? "✓ Скопировано" : "1. Поделиться"}
                             </Button>
                             <Button onClick={gotoJoin} variant="outline-secondary">
-                                Войти в комнату
+                                2. Начать звонок
                             </Button>
                         </InputGroup>
 
