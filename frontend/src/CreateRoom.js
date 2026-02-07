@@ -5,6 +5,7 @@ import { useAuth } from "./contexts/AuthContext.js";
 import { inviteUserToRoom } from "./services/pushNotifications";
 import { useAuthFetch } from "./hooks/useAuthFetch";
 import { useBackButtonHandler } from './hooks/useBackButtonHandler';
+import {pwaInstall} from './services/PwaInstall';
 
 const BASE_PATH = process.env.REACT_APP_BASE_PATH || "";
 
@@ -18,6 +19,7 @@ export default function CreateRoom() {
     const location = useLocation();
     const [error, setError] = useState("");
     const authFetch = useAuthFetch();
+    const { canInstallPWA, installPWA } = pwaInstall();
 
     // Invite modal state
     const [showInviteModal, setShowInviteModal] = useState(false);
@@ -84,7 +86,7 @@ export default function CreateRoom() {
         ev.preventDefault();
 
         if (!jwt) {
-            fadeError("Please authenticate first");
+            fadeError("Требуется авторизация");
             goToAuth();
             return;
         }
@@ -176,18 +178,23 @@ export default function CreateRoom() {
                         {error && <Alert variant="danger">{error}</Alert>}
                         {jwt && (
                             <Button variant="light" size="w-100" onClick={() => navigate('/contacts')}>
-                                Контакты
+                                Позвонить
                             </Button>
                         )}
                         <Button variant="secondary" size="w-100" onClick={createRoom}>
-                            Создать звонок
+                            Пригласить
                         </Button>
+                        {canInstallPWA && (
+                            <Button variant="info" size="w-100" onClick={installPWA}>
+                                Установить приложение
+                            </Button>
+                        )}
                     </Form>
                 )}
                 {shareLink && (
                     <Alert variant="primary" className="mt-4">
-                        <h5>Комната создана!</h5>
-                        <Form.Label className="mt-2 mb-1">Пригласительная ссылка:</Form.Label>
+                        <h5>Приглашение по ссылке</h5>
+                        <Form.Label className="mt-2 mb-1">Нажмите поделиться ссылкой или самостоятельно отправьте собеседнику:</Form.Label>
 
                         <InputGroup>
                             <Form.Control readOnly value={window.location.origin + shareLink} />

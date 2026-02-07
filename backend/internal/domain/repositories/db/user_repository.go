@@ -31,10 +31,10 @@ func (r *MariaDBUserRepository) CreateUser(user *entity.User) error {
 	}
 
 	query := `
-		INSERT INTO users (id, username, password, push_subscription)
-		VALUES (?, ?, ?, ?)
+		INSERT INTO users (id, username, password, push_subscription, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?)
 	`
-	_, err = r.db.Exec(query, user.ID, user.Username, user.Password, pushSubJSON)
+	_, err = r.db.Exec(query, user.ID, user.Username, user.Password, pushSubJSON, user.CreatedAt, user.UpdatedAt)
 	if err != nil {
 		if isDuplicateKeyError(err) {
 			return repositories.ErrUserAlreadyExists
@@ -125,8 +125,8 @@ func (r *MariaDBUserRepository) UpdatePushSubscription(userID string, sub *entit
 
 	query := `
 		UPDATE users
-		SET push_subscription = ?, updated_at = NOW()
-		WHERE id = ? AND DATE_ADD(updated_at, INTERVAL 1 DAY) < NOW()
+		SET push_subscription = ?, updated_at = DATE_ADD(updated_at, INTERVAL 1 DAY)
+		WHERE id = ? AND updated_at < NOW() AND push_subscription != ''
 	`
 
 	if _, err := r.db.Exec(query, subJSON, userID); err != nil {

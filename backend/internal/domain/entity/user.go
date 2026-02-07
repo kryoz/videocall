@@ -11,7 +11,7 @@ type User struct {
 	Username         string
 	Password         string // hashed (only for registered users)
 	CreatedAt        time.Time
-	IsGuest          bool
+	UpdatedAt        time.Time
 	PushSubscription *PushSubscription
 }
 

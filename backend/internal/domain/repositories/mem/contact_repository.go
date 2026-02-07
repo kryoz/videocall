@@ -65,13 +65,12 @@ func (r *ContactRepository) GetContacts(req *entity.ContactListRequest) (*entity
 		}, nil
 	}
 
-	// Convert to slice and sort by CalledAt descending
 	var allContacts []entity.Contact
 	for _, contact := range contactMap {
 		allContacts = append(allContacts, contact)
 	}
 
-	// Simple bubble sort by CalledAt descending
+	// Сортировка пузырьком по убыванию
 	for i := 0; i < len(allContacts)-1; i++ {
 		for j := 0; j < len(allContacts)-i-1; j++ {
 			if allContacts[j].CalledAt.Before(allContacts[j+1].CalledAt) {
@@ -80,7 +79,7 @@ func (r *ContactRepository) GetContacts(req *entity.ContactListRequest) (*entity
 		}
 	}
 
-	// Apply pagination
+	// Пагинация
 	total := len(allContacts)
 	offset := (req.Page - 1) * req.PageSize
 

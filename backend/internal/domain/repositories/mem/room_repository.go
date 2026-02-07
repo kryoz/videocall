@@ -58,7 +58,7 @@ func (rs *RoomRepository) CleanRooms(ttl time.Duration) {
 	for roomID, room := range rs.Rooms {
 		if room.UpdatedAt.Add(ttl).Before(time.Now()) {
 			delete(rs.Rooms, roomID)
-			log.Printf("autoclean: delete empty room %s", roomID)
+			log.Printf("autoclean: deleted empty room %s", roomID)
 		}
 	}
 }

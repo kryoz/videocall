@@ -136,11 +136,13 @@ export default function ContactList() {
             }
 
             const roomData = await roomResponse.json();
-            await inviteUserToRoom(jwt, roomData.room_id, contactUsername)
+            const ok = await inviteUserToRoom(jwt, roomData.room_id, contactUsername)
 
-            navigate(`/room/${roomData.room_id}`);
+            if (ok) {
+                navigate(`/room/${roomData.room_id}`);
+            }
         } catch (err) {
-            setError(err);
+            setError(err.message);
         }
     };
 

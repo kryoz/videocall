@@ -17,15 +17,6 @@ type Service struct {
 	ttl             time.Duration
 }
 
-func NewService(publicKey, privateKey string, userRepo repositories.UserRepositoryInterface, ttl time.Duration) *Service {
-	return &Service{
-		vapidPublicKey:  publicKey,
-		vapidPrivateKey: privateKey,
-		userRepo:        userRepo,
-		ttl:             ttl,
-	}
-}
-
 type NotificationPayload struct {
 	Title              string                 `json:"title"`
 	Body               string                 `json:"body"`
@@ -36,6 +27,15 @@ type NotificationPayload struct {
 	RequireInteraction bool                   `json:"require_interaction,omitempty"`
 	Renotify           bool                   `json:"renotify,omitempty"`
 	Data               map[string]interface{} `json:"data,omitempty"`
+}
+
+func NewService(publicKey, privateKey string, userRepo repositories.UserRepositoryInterface, ttl time.Duration) *Service {
+	return &Service{
+		vapidPublicKey:  publicKey,
+		vapidPrivateKey: privateKey,
+		userRepo:        userRepo,
+		ttl:             ttl,
+	}
 }
 
 func (s *Service) SendNotification(userID string, payload NotificationPayload) error {
@@ -113,7 +113,7 @@ func (s *Service) NotifyRoomInvite(inviterUsername, invitedUserID, roomID string
 func (s *Service) NotifyUserJoined(creatorUserID, joinerUsername, roomID string) error {
 	return s.SendNotification(creatorUserID, NotificationPayload{
 		Title:              fmt.Sprintf("%s уже на звонке", joinerUsername),
-		Body:               fmt.Sprintf("Заходите скорее на звонок к %s!", joinerUsername),
+		Body:               fmt.Sprintf("Заходите скорее на звонок - %s ждёт вас!", joinerUsername),
 		Icon:               "/web-app-manifest-192x192.png",
 		Tag:                "incoming-call",
 		Vibrate:            true,

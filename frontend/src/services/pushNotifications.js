@@ -191,6 +191,9 @@ export async function inviteUserToRoom(token, roomId, invitedUsername) {
         return true;
     } catch (error) {
         console.error('Failed to invite user:', error);
+        if (error.message === 'user has no push subscription') {
+            throw new Error('У контакта нет подписки на уведомления');
+        }
         throw error;
     }
 }

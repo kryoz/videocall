@@ -2,14 +2,15 @@ package mem
 
 import (
 	"sync"
+	"time"
 	"videocall/internal/domain/entity"
 	"videocall/internal/domain/repositories"
 )
 
 type UserRepository struct {
 	mu            sync.RWMutex
-	Users         map[string]*entity.User // key: user ID (UUID)
-	UsernameIndex map[string]string       // username -> user ID for lookups
+	Users         map[string]*entity.User
+	UsernameIndex map[string]string
 }
 
 func NewUserRepository() *UserRepository {
@@ -23,7 +24,6 @@ func (ur *UserRepository) CreateUser(user *entity.User) error {
 	ur.mu.Lock()
 	defer ur.mu.Unlock()
 
-	// Check if username already exists (for registered users)
 	if user.Password != "" {
 		if _, exists := ur.UsernameIndex[user.Username]; exists {
 			return repositories.ErrUserAlreadyExists
@@ -69,6 +69,10 @@ func (ur *UserRepository) UpdatePushSubscription(userID string, sub *entity.Push
 	user, ok := ur.Users[userID]
 	if !ok {
 		return repositories.ErrUserNotFound
+	}
+
+	if user.PushSubscription != nil && user.UpdatedAt.Add(24*time.Hour).Before(time.Now()) {
+		return nil
 	}
 
 	user.PushSubscription = sub

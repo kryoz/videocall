@@ -73,7 +73,7 @@ func (s *ApiUseCases) HandleRegister(w http.ResponseWriter, r *http.Request) {
 		Username:  entity.UsernameNormalize(req.Username),
 		Password:  string(hashedPassword),
 		CreatedAt: time.Now(),
-		IsGuest:   false,
+		UpdatedAt: time.Now(),
 	}
 
 	if err := s.userRepository.CreateUser(user); err != nil {
@@ -173,7 +173,7 @@ func (s *ApiUseCases) HandleCreateGuest(w http.ResponseWriter, r *http.Request) 
 		Username:  req.Username,
 		Password:  uuid.NewString(),
 		CreatedAt: time.Now(),
-		IsGuest:   true,
+		UpdatedAt: time.Now(),
 	}
 
 	if err := s.userRepository.CreateUser(user); err != nil {
