@@ -126,7 +126,7 @@ func (r *MariaDBUserRepository) UpdatePushSubscription(userID string, sub *entit
 	query := `
 		UPDATE users
 		SET push_subscription = ?, updated_at = DATE_ADD(updated_at, INTERVAL 1 DAY)
-		WHERE id = ? AND updated_at < NOW() AND push_subscription != ''
+		WHERE id = ? AND (updated_at < NOW() OR push_subscription != '')
 	`
 
 	if _, err := r.db.Exec(query, subJSON, userID); err != nil {
