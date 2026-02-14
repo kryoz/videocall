@@ -27,8 +27,16 @@ export default function VideoRoom() {
     } = Signaling({
         onRemoteUser: (name) => setRemoteUser(name),
         onRemoteStream: (stream) => {
+            // Check if this is the first time receiving a remote stream (connection established)
+            const wasConnected = hasRemoteStream;
             setHasRemoteStream(!!stream)
             setHasRemoteVideo(stream?.getVideoTracks().length > 0);
+            
+            // Play notification sound only when connection is first established
+            if (stream && !wasConnected) {
+                playNotificationSound();
+            }
+            
             if (remoteRef.current) {
                 remoteRef.current.srcObject = stream;
                 if (stream) {
@@ -505,8 +513,64 @@ export default function VideoRoom() {
         );
     }
 
+    // Audio element ref for notification sound (fallback to Web Audio API)
+    const notificationSoundRef = useRef(null);
+
+    // Function to play notification sound using Web Audio API
+    const playNotificationSound = () => {
+        try {
+            // Check if we're in a secure context (needed for Web Audio API)
+            if (!window.AudioContext && !window.webkitAudioContext) {
+                console.warn("Web Audio API not supported in this browser");
+                return;
+            }
+
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            const audioContext = new AudioContext();
+
+            // Create audio nodes
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+
+            // Configure the sound - simple beep
+            oscillator.type = 'sine';         // Smooth sine wave
+            oscillator.frequency.value = 800; // Frequency in hertz (pleasant tone)
+            gainNode.gain.value = 0.3;        // Volume (0.0 to 1.0)
+
+            // Connect nodes
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            // Schedule the sound
+            const now = audioContext.currentTime;
+            oscillator.start(now);
+            oscillator.stop(now + 0.2); // Play for 200ms
+
+            // Resume the audio context if suspended (common issue in Chrome)
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+        } catch (error) {
+            console.warn("Could not play notification sound:", error);
+
+            // Fallback to HTML5 audio element if Web Audio API fails
+            if (notificationSoundRef.current) {
+                notificationSoundRef.current.currentTime = 0;
+                notificationSoundRef.current.play().catch(e => console.log("Notification sound play prevented:", e));
+            }
+        }
+    };
+
     return (
         <Container fluid className="vh-100 position-relative p-0 bg-dark text-white">
+            {/* Notification sound audio element */}
+            <audio 
+                ref={notificationSoundRef} 
+                src="/sounds/notification.mp3" 
+                preload="auto"
+                onError={(e) => console.warn("Notification sound failed to load:", e)}
+            />
+            
             {/* Main video */}
             <video
                 ref={remoteRef}
