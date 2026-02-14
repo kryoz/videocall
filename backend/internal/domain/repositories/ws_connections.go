@@ -32,7 +32,7 @@ func (r *Connections) Publisher(ctx context.Context, sender *messaging.Client, r
 			}
 			r.mu.RLock()
 			for userID, c := range r.WsClients {
-				if userID != sender.UserID {
+				if c.RoomID == sender.RoomID && userID != sender.UserID {
 					c.Send(msg)
 				}
 			}
